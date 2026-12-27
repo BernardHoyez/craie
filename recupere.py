@@ -13,6 +13,8 @@ nom=lambda c:c.strip('/').replace('/','_')+'.html'
 def lit(u):
     u=quote(u,safe=':/?&=%#')
     with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=60) as r:return r.read()
+MENU_PAGES=set(PAGES)
+PAGES=list(dict.fromkeys(PAGES))
 manques=[]
 def image(u,fichier=None):
     f=fichier or 'contenu/img/'+hashlib.md5(u.encode()).hexdigest()[:8]+'-'+re.sub(r'[^\w.\-]','_',unquote(urlsplit(u).path).split('/')[-1])
@@ -40,10 +42,15 @@ class Extrait(HTMLParser):
         if t=='img' and a.get('src'):
             u=urljoin(s.base,a['src']);att['src']=image(u) if u.startswith(S) else u;att['loading']='lazy'
         if t=='a' and a.get('href'):
-            u=urljoin(s.base,a['href']);chemin=u[len(S):].split('#')[0] if u.startswith(S) else None
-            if chemin in PAGES:att['href']='#p/'+chemin
+            u=urljoin(s.base,a['href'].strip())
+            u=re.sub(r'^https?://(www\.)?craies\.crihan\.fr/',S,u)
+            x=urlsplit(u);chemin=unquote(x.path).lstrip('/')
+            dedans=u.startswith(S)
+            if dedans and not x.query and chemin and not chemin.startswith(('wp-','feed','author/')) and '.' not in chemin.split('/')[-1]:
+                chemin=chemin.rstrip('/')+'/';att['href']='#p/'+quote(chemin)
+                if chemin not in PAGES and len(PAGES)<800:PAGES.append(chemin)
             elif u.startswith(('http:','https:','mailto:')):
-                att['href']=image(u) if chemin and u.lower().endswith(IMG) else u;att['target']='_blank'
+                att['href']=image(u) if dedans and u.lower().endswith(IMG) else u;att['target']='_blank'
         s.out.append('<'+t+''.join(f' {k}="{html.escape(v)}"' for k,v in att.items())+'>')
     def handle_endtag(s,t):
         if not s.n or t in VIDE:return
@@ -56,11 +63,25 @@ os.makedirs('contenu/img',exist_ok=True)
 for i,c in enumerate(PAGES,1):
     print(f'{i}/{len(PAGES)} {c}',flush=True)
     try:
-        e=Extrait(urljoin(S,c));e.feed(lit(e.base).decode('utf-8','replace'))
+        e=Extrait(urljoin(S,quote(c)));e.brut=lit(e.base).decode('utf-8','replace');e.feed(e.brut)
         if not ''.join(e.out).strip():raise ValueError('contenu vide')
-        open('contenu/'+nom(c),'w',encoding='utf-8').write(''.join(e.out))
+        h=''.join(e.out)
+        if c not in MENU_PAGES:
+            m=re.search(r'<h1[^>]*entry-title[^>]*>(.*?)</h1>',e.brut,re.S)
+            if m:h='<h2>'+re.sub('<[^>]+>','',m[1])+'</h2>'+h
+        open('contenu/'+nom(c),'w',encoding='utf-8').write(h)
     except Exception as x:manques.append(f'{c} ({x})')
 image(S+'wp-content/uploads/Cap-Fagnet-2.jpg','contenu/img/accueil.jpg')
+V=[]
+for bloc in re.findall(r"\['[^']+','([^']*:[^']*)'\]",open('data.js',encoding='utf-8').read()):
+    choix=''
+    for c in re.findall(r":([\w/\-]+/)",bloc):
+        try:t=open('contenu/'+nom(c),encoding='utf-8').read()
+        except OSError:continue
+        choix=next((i for i in re.findall(r'src="(contenu/img/[^"]+)"',t) if os.path.getsize(html.unescape(i))>20000),'')
+        if choix:break
+    V.append(html.unescape(choix))
+json.dump(V,open('contenu/vignettes.json','w'))
 f=sorted(os.path.join(d,n).replace('\\','/') for d,_,l in os.walk('contenu') for n in l if n!='liste.json')
 json.dump(f,open('contenu/liste.json','w'))
 sw=open('sw.js',encoding='utf-8').read()
