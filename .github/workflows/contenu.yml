@@ -1,0 +1,16 @@
+name: Recuperer le contenu
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  contenu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 recupere.py
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add contenu sw.js
+          git commit -m "Contenu du site" || exit 0
+          git push
