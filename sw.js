@@ -1,5 +1,5 @@
-const CACHE_NAME='craie-cache-v1798376535';
-const ASSETS=['./','index.html','data.js','app.js','manifest.json','icon-192.png','icon-512.png'];
+const CACHE_NAME='craie-cache-v1798401299';
+const ASSETS=['./','index.html','data.js','app.js','manifest.json','icon-192.png','icon-512.png','faune.jpg'];
 self.addEventListener('install',e=>{self.skipWaiting();
  e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:'reload'})))
   .then(()=>fetch('contenu/liste.json',{cache:'reload'})).then(r=>r.ok?r.json():[])

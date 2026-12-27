@@ -31,10 +31,11 @@ function accueil(){
  vue.innerHTML=`<header class="une"><h1>Falaises de craie</h1><p>Promenades géologiques en Normandie</p></header>
  <p>La craie, ses silex, ses fossiles et ses paysages, du Havre à Ault. Choisissez un thème.</p>
  <div class="cartes">${MENU.map(([t],i)=>`<a href="#t/${i}"><b>${t}</b><span>${DESC[i]}</span></a>`).join('')}</div>
+ <p><a href="https://carnetsgeol.net/cg/BOOKS/CG2020_B01/CG2020_B01.pdf" target="_blank" rel="noopener">Le Cénomanien de Normandie (ouvrage, PDF)</a></p>
  <p><a href="https://carnetsgeol.net/cg/BOOKS/CG2026_B01/CG2026_B01.pdf" target="_blank" rel="noopener">Le Turonien de Normandie (ouvrage, PDF)</a></p>
  <p><a href="https://bernardhoyez.github.io/PWA/ceno_util" target="_blank" rel="noopener">Application ceno_util (Cénomanien)</a></p>`;
  const cartes=vue.querySelectorAll('.cartes a');
- fetch('contenu/vignettes.json').then(r=>r.json()).then(v=>v.forEach((u,i)=>{if(u&&cartes[i])cartes[i].style.backgroundImage=`linear-gradient(transparent 25%,#000d),url("${encodeURI(u)}")`})).catch(()=>{});
+ fetch('contenu/vignettes.json').then(r=>r.json()).then(v=>v.forEach((u,i)=>{if(i===4)u='faune.jpg';if(u&&cartes[i])cartes[i].style.backgroundImage=`linear-gradient(transparent 25%,#000d),url("${encodeURI(u)}")`})).catch(()=>{});
 }
 function theme(i){
  const [t,l]=MENU[i];
